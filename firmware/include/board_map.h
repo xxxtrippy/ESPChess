@@ -60,21 +60,27 @@ inline Control controlAt(int row,int col,int& idx){
 #define STRIP_ROW_SPAN 17   // physical strip LEDs spanning one 9-button row
 #endif
 #ifndef STRIP_TURN
-#define STRIP_TURN 2        // strip LEDs consumed in each row-to-row turn
+#define STRIP_TURN 0        // strip LEDs between rows (0 = separate per-row strips jumpered)
+#endif
+#ifndef STRIP_SERPENTINE
+#define STRIP_SERPENTINE 0  // 0 = every row strip wired same direction; 1 = alternate
 #endif
 
-// total physical LEDs on the strip (169 with the defaults above)
+// total physical LEDs across all row strips (153 with STRIP_TURN=0)
 constexpr int NSTRIP = ROWS*STRIP_ROW_SPAN + (ROWS-1)*STRIP_TURN;
 
 // logical serpentine index 0..80 (discrete build / hand-wiring diagram)
 inline uint16_t ledIndex(int row,int col){
     return (row&1)==0 ? row*COLS+col : row*COLS+(COLS-1-col);
 }
-// physical index of the button LED at (row,col) on the WS2812B strip
+// physical index of the button LED at (row,col) on the strip chain.
+// Each row is a strip of STRIP_ROW_SPAN LEDs; only every STRIP_STRIDE-th is a
+// button LED (locals 0,2,..,16), the rest are excluded. Rows are chained in
+// order; STRIP_SERPENTINE flips odd rows if you mounted them reversed.
 inline uint16_t stripIndex(int row,int col){
     int rowStart = row*(STRIP_ROW_SPAN+STRIP_TURN);
-    int local    = ((row&1)==0 ? col : (COLS-1-col)) * STRIP_STRIDE;
-    return rowStart + local;
+    int local    = (STRIP_SERPENTINE && (row&1)) ? (COLS-1-col) : col;
+    return rowStart + local*STRIP_STRIDE;
 }
 
 #if USE_LED_STRIP

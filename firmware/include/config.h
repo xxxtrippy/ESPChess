@@ -32,8 +32,9 @@ namespace pins {
 //                           EXCLUDED (never written -> always off).
 //     -DUSE_LED_STRIP=0     one addressable LED per square (discrete, default).
 //     -DSTRIP_STRIDE=2      100 LEDs / 3.2 ft ≈ 9.75mm pitch; x2 ≈ 19.5mm ≈ button pitch
-//     -DSTRIP_ROW_SPAN=17   physical strip LEDs spanning one 9-button row
-//     -DSTRIP_TURN=2        strip LEDs consumed in each row-to-row U-turn
+//     -DSTRIP_ROW_SPAN=17   LEDs per row strip (9 buttons at locals 0,2..16 + 8 gaps)
+//     -DSTRIP_TURN=0        LEDs between rows (0 = separate per-row strips jumpered)
+//     -DSTRIP_SERPENTINE=0  0 = all row strips wired same direction; 1 = alternate
 // Use the serial 'x' calibration to confirm which physical LED sits under A1.
 #define LED_BRIGHTNESS      90     // global cap (0-255) — keep current in check!
 #define LED_MAX_MILLIAMPS   4000   // soft current limit for the strip
