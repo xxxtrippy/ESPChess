@@ -39,11 +39,55 @@ inline Control controlAt(int row,int col,int& idx){
     return CTRL_NONE;
 }
 
-// serpentine LED index (matches firmware + the hand-wiring diagram)
+// ---- LED addressing ----------------------------------------------------
+// Two supported wirings, selected by USE_LED_STRIP (set in config.h):
+//   0 = DISCRETE: one addressable LED per square, serpentine, 81 total.
+//   1 = STRIP:    a continuous WS2812B strip where only every STRIP_STRIDE-th
+//                 LED sits under a button; the in-between LEDs (and the extra
+//                 LEDs used in each row-to-row turn) are PERMANENTLY EXCLUDED
+//                 by never writing to them -> the renderer clears the whole
+//                 strip and only ever lights the mapped button LEDs, so the
+//                 excluded ones always receive (0,0,0) and stay dark.
+// Electrically you cannot skip an LED in a strip (data passes through every
+// chip), so "excluding" just means addressing it and holding it off.
+#ifndef USE_LED_STRIP
+#define USE_LED_STRIP 0
+#endif
+#ifndef STRIP_STRIDE
+#define STRIP_STRIDE 2      // 1 button LED for every STRIP_STRIDE strip LEDs
+#endif
+#ifndef STRIP_ROW_SPAN
+#define STRIP_ROW_SPAN 17   // physical strip LEDs spanning one 9-button row
+#endif
+#ifndef STRIP_TURN
+#define STRIP_TURN 2        // strip LEDs consumed in each row-to-row turn
+#endif
+
+// total physical LEDs on the strip (169 with the defaults above)
+constexpr int NSTRIP = ROWS*STRIP_ROW_SPAN + (ROWS-1)*STRIP_TURN;
+
+// logical serpentine index 0..80 (discrete build / hand-wiring diagram)
 inline uint16_t ledIndex(int row,int col){
     return (row&1)==0 ? row*COLS+col : row*COLS+(COLS-1-col);
 }
-inline uint16_t squareToLed(int square){
+// physical index of the button LED at (row,col) on the WS2812B strip
+inline uint16_t stripIndex(int row,int col){
+    int rowStart = row*(STRIP_ROW_SPAN+STRIP_TURN);
+    int local    = ((row&1)==0 ? col : (COLS-1-col)) * STRIP_STRIDE;
+    return rowStart + local;
+}
+
+#if USE_LED_STRIP
+inline uint16_t pixel(int row,int col){ return stripIndex(row,col); }
+constexpr int NPIX = NSTRIP;
+#else
+inline uint16_t pixel(int row,int col){ return ledIndex(row,col); }
+constexpr int NPIX = NLED;
+#endif
+inline uint16_t squareToPixel(int square){
+    int r,c; squareToMatrix(square,r,c); return pixel(r,c);
+}
+inline uint16_t squareToLed(int square){      // kept for back-compat
     int r,c; squareToMatrix(square,r,c); return ledIndex(r,c);
 }
 

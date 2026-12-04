@@ -36,7 +36,7 @@ variants, clocks, selectable-strength AI and a championship ladder.
   move highlights, check indicator, and an evaluation / clock bar on the edge
   segments.
 - 🧪 **Portable, test-first core** — the chess/game logic has **zero Arduino
-  dependencies** and is validated by a **71-assertion host test suite** before it
+  dependencies** and is validated by a **77-assertion host test suite** before it
   ever touches hardware.
 - 🔧 **Open hardware** — KiCad PCBs, 3D-printable plates, and hand-wiring diagrams
   all included.
@@ -62,7 +62,7 @@ Each is playable as **2 Players**, **Vs AI** (level 1–10), or **Championship**
 espchess/
 ├── firmware/            PlatformIO project (ESP32-S3, Arduino framework)
 │   ├── include/ src/    portable game core + ESP32 HAL glue
-│   └── test/            71-assert host suite, perft, play-through demo
+│   └── test/            77-assert host suite, perft, play-through demo
 ├── hardware/
 │   ├── pcb/             KiCad: plate board + control board, renders, BOM
 │   ├── enclosure/       3D-printable top + bottom plates (STL + generator)
@@ -124,7 +124,7 @@ cd firmware
 ```
 
 ```
-71 unit/integration tests PASS   (0 fail)  — incl. all 24 game configs
+77 unit/integration tests PASS   (0 fail)  — incl. all 24 game configs
 20/20 perft positions PASS
 ```
 

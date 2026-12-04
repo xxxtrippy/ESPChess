@@ -10,7 +10,7 @@ hardware.
 Run `./run_host_tests.sh` (needs `g++`). Current result:
 
 ```
-71 unit/integration tests PASS   (0 fail)  — incl. all 24 game configs
+77 unit/integration tests PASS   (0 fail)  — incl. all 24 game configs
 20/20 perft positions PASS       (startpos depth 5 = 4,865,609,
                                   kiwipete depth 4 = 4,085,603)
 ```
@@ -79,6 +79,26 @@ pio device monitor      # 115200 baud
 
 Serial menu while running: `g` game type · `o` opponent · `l` AI level ·
 `c` human colour · `n` start · `p` print FEN.
+
+## LED wiring: discrete vs. WS2812B strip
+
+Two layouts, switched globally in `platformio.ini` build flags:
+
+- **`-DUSE_LED_STRIP=0`** — one addressable LED per square (81 total), serpentine.
+- **`-DUSE_LED_STRIP=1`** — a continuous **WS2812B strip** where only every
+  `STRIP_STRIDE`-th LED sits under a button (a 100-LED/3.2 ft strip ≈ 9.75 mm
+  pitch, so every **2nd** LED ≈ the 19.05 mm button pitch). The in-between LEDs
+  and the row-turn LEDs are **permanently excluded** — the renderer clears the
+  whole strip each frame and only ever writes the mapped button LEDs, so the
+  excluded ones always receive `(0,0,0)` and stay dark. (You can't electrically
+  skip an LED in a strip — data passes through every chip — so "excluded" means
+  addressed-and-held-off.)
+
+  Tune `STRIP_STRIDE`, `STRIP_ROW_SPAN`, `STRIP_TURN` to your routing, then use
+  the serial **`x`** calibration (`.` / `,` to step) to light one physical LED at
+  a time and confirm which strip index sits under A1. Heads-up on drift:
+  2 × 9.75 mm = 19.5 mm vs the 19.05 mm button pitch is ~0.46 mm per square
+  (~3.6 mm across a row) — cutting and jumpering the strip per row resets it.
 
 ## Controls (on the board)
 

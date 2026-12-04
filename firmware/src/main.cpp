@@ -11,6 +11,7 @@ using namespace game;
 
 static Session sess;
 static uint32_t lastScan=0, lastRender=0;
+static bool calibrate=false; static int calStep=0;   // LED calibration walk
 
 static void announce(){
     Serial.printf("Selected: %s | %s | %s\n",
@@ -40,6 +41,13 @@ static void handleSerial(){
             case 'n': sess.start(millis()); announce();
                       Serial.printf("GAME START (%s)\n", sess.ctrl.board.toFEN().c_str()); break;
             case 'p': Serial.println(sess.ctrl.board.toFEN().c_str()); break;
+            case 'x': calibrate=!calibrate;      // LED calibration: walk the strip
+                      Serial.printf("calibration %s (strip has %d LEDs)\n",
+                                    calibrate?"ON":"OFF", hw::NPIX); break;
+            case '.': if(calibrate){ calStep=(calStep+1)%hw::NPIX;
+                      Serial.printf("lighting physical LED %d\n",calStep);} break;
+            case ',': if(calibrate){ calStep=(calStep+hw::NPIX-1)%hw::NPIX;
+                      Serial.printf("lighting physical LED %d\n",calStep);} break;
             default: break;
         }
     }
@@ -80,6 +88,11 @@ void loop(){
 
     if(now-lastRender >= RENDER_INTERVAL_MS){
         lastRender=now;
-        sess.ctrl.render(halhw::getLeds());
+        if(calibrate){                       // light one physical LED at a time
+            auto& leds=halhw::getLeds();
+            leds.clear(); leds.set(calStep,{0,255,0}); leds.show();
+        } else {
+            sess.ctrl.render(halhw::getLeds());
+        }
     }
 }

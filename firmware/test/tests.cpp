@@ -75,6 +75,42 @@ static void testMapping(){
     CHECK(active.g==255 && wait.g==127,"active 100% / waiting 50%");
 }
 
+// ================= WS2812B STRIP (exclude every other LED) =================
+static void testStrip(){
+    sect("strip mapping — exclude every other LED");
+    using namespace hw;
+    const int PER = STRIP_ROW_SPAN + STRIP_TURN;
+    std::set<int> used;
+    bool evenLocal=true, inRange=true;
+    for(int r=0;r<9;r++) for(int c=0;c<9;c++){
+        int idx=stripIndex(r,c); int local=idx - r*PER;
+        if(idx<0||idx>=NSTRIP) inRange=false;
+        if(local<0||local>=STRIP_ROW_SPAN||local%STRIP_STRIDE!=0) evenLocal=false;
+        used.insert(idx);
+    }
+    CHECK(used.size()==81,"all 81 buttons map to distinct strip LEDs");
+    CHECK(inRange,"every button LED is within the physical strip");
+    CHECK(evenLocal,"button LEDs land on every-other (stride) positions only");
+    // every odd-local LED and every turn LED must be EXCLUDED (never a button)
+    bool excluded=true, buttonsPresent=true;
+    for(int r=0;r<9;r++){
+        int base=r*PER;
+        for(int L=0;L<STRIP_ROW_SPAN;L++){
+            bool isButton = used.count(base+L)>0;
+            if(L%STRIP_STRIDE==0 && L<=16){ if(!isButton) buttonsPresent=false; }
+            else { if(isButton) excluded=false; }           // odd locals excluded
+        }
+        for(int t=0;t<STRIP_TURN;t++) if(used.count(base+STRIP_ROW_SPAN+t)) excluded=false; // turn LEDs excluded
+    }
+    CHECK(buttonsPresent,"every button has its strip LED");
+    CHECK(excluded,"every other LED + turn LEDs are excluded");
+    // simulate a render: clear whole strip, write only button LEDs -> rest stay off
+    std::vector<hw::RGB> strip(NSTRIP,{0,0,0});
+    for(int r=0;r<9;r++)for(int c=0;c<9;c++) strip[stripIndex(r,c)]={10,20,30};
+    int lit=0; for(auto&p:strip) if(p.r||p.g||p.b) lit++;
+    CHECK(lit==81 && (int)strip.size()==NSTRIP,"81 lit, the other NSTRIP-81 permanently off");
+}
+
 // ================= CLOCK =================
 static void testClock(){
     sect("clock");
@@ -309,6 +345,7 @@ int main(){
     printf("==== Chessboard firmware test suite ====\n");
     testPerft();
     testMapping();
+    testStrip();
     testClock();
     testRules();
     testVariants();

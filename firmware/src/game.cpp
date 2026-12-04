@@ -101,20 +101,20 @@ void Controller::render(hal::ILeds& leds){
             else
                 col = {40,40,40};   // hidden enemy identity (fog): neutral grey
         }
-        leds.set(hw::squareToLed(sq), col);
+        leds.set(hw::squareToPixel(sq), col);
     }
     // selection + legal targets
     if(selFrom>=0){
-        leds.set(hw::squareToLed(selFrom), {255,255,255});
+        leds.set(hw::squareToPixel(selFrom), {255,255,255});
         std::vector<Move> l; board.genLegal(l);
         for(auto& m: l) if(m.from==selFrom)
-            leds.set(hw::squareToLed(m.to), {0,120,0});
+            leds.set(hw::squareToPixel(m.to), {0,120,0});
     }
-    if(stagedTo>=0) leds.set(hw::squareToLed(stagedTo), {0,200,0});
+    if(stagedTo>=0) leds.set(hw::squareToPixel(stagedTo), {0,200,0});
     // check indicator
     if(board.inCheck(board.side)){
         int ks=board.kingSquare(board.side);
-        if(ks>=0) leds.set(hw::squareToLed(ks), {255,0,0});
+        if(ks>=0) leds.set(hw::squareToPixel(ks), {255,0,0});
     }
     // segment display (E1..E7 top, S1..S7 left)
     int litE=0, litS=0;
@@ -131,12 +131,12 @@ void Controller::render(hal::ILeds& leds){
         if(litE>7)litE=7; if(litS>7)litS=7;
     }
     for(int i=1;i<=7;i++){
-        leds.set(hw::ledIndex(0,i), i<=litE? hw::RGB{80,80,80} : hw::RGB{0,0,0});
-        leds.set(hw::ledIndex(i,0), i<=litS? hw::RGB{80,80,80} : hw::RGB{0,0,0});
+        leds.set(hw::pixel(0,i), i<=litE? hw::RGB{80,80,80} : hw::RGB{0,0,0});
+        leds.set(hw::pixel(i,0), i<=litS? hw::RGB{80,80,80} : hw::RGB{0,0,0});
     }
     // clock corner LEDs: active player's clock green
-    leds.set(hw::ledIndex(8,0), board.side==chess::WHITE? hw::RGB{0,180,0}:hw::RGB{10,10,10}); // WCLK
-    leds.set(hw::ledIndex(0,8), board.side==chess::BLACK? hw::RGB{0,180,0}:hw::RGB{10,10,10}); // BCLK
+    leds.set(hw::pixel(8,0), board.side==chess::WHITE? hw::RGB{0,180,0}:hw::RGB{10,10,10}); // WCLK
+    leds.set(hw::pixel(0,8), board.side==chess::BLACK? hw::RGB{0,180,0}:hw::RGB{10,10,10}); // BCLK
     leds.show();
 }
 

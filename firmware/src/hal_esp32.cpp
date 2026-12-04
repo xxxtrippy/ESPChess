@@ -13,14 +13,14 @@ namespace halimpl {
 class NeoLeds : public hal::ILeds {
     Adafruit_NeoPixel strip;
 public:
-    NeoLeds() : strip(NUM_LEDS, pins::LED_DATA, NEO_GRB + NEO_KHZ800) {}
+    NeoLeds() : strip(hw::NPIX, pins::LED_DATA, NEO_GRB + NEO_KHZ800) {}
     void begin(){ strip.begin(); strip.setBrightness(LED_BRIGHTNESS); strip.clear(); strip.show(); }
     void set(int i, hw::RGB c) override {
-        if(i>=0 && i<NUM_LEDS) strip.setPixelColor(i, strip.Color(c.r, c.g, c.b));
+        if(i>=0 && i<hw::NPIX) strip.setPixelColor(i, strip.Color(c.r, c.g, c.b));
     }
     void clear() override { strip.clear(); }
     void show() override { strip.show(); }
-    int count() const override { return NUM_LEDS; }
+    int count() const override { return hw::NPIX; }
 };
 
 // ---------------- matrix scanner with debounce + edge detection ----------------

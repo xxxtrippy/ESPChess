@@ -24,6 +24,17 @@ namespace pins {
 #define RENDER_INTERVAL_MS  33     // ~30 fps LED refresh
 
 // ---------------- LED ----------------
+// LED WIRING is a GLOBAL compile switch, set in platformio.ini build_flags so
+// every source file agrees (do NOT #define it here — it must be identical in
+// all translation units):
+//     -DUSE_LED_STRIP=1     continuous WS2812B strip; only every STRIP_STRIDE-th
+//                           LED is under a button, the rest are PERMANENTLY
+//                           EXCLUDED (never written -> always off).
+//     -DUSE_LED_STRIP=0     one addressable LED per square (discrete, default).
+//     -DSTRIP_STRIDE=2      100 LEDs / 3.2 ft ≈ 9.75mm pitch; x2 ≈ 19.5mm ≈ button pitch
+//     -DSTRIP_ROW_SPAN=17   physical strip LEDs spanning one 9-button row
+//     -DSTRIP_TURN=2        strip LEDs consumed in each row-to-row U-turn
+// Use the serial 'x' calibration to confirm which physical LED sits under A1.
 #define LED_BRIGHTNESS      90     // global cap (0-255) — keep current in check!
 #define LED_MAX_MILLIAMPS   4000   // soft current limit for the strip
 
