@@ -36,7 +36,7 @@ variants, clocks, selectable-strength AI and a championship ladder.
   move highlights, check indicator, and an evaluation / clock bar on the edge
   segments.
 - 🧪 **Portable, test-first core** — the chess/game logic has **zero Arduino
-  dependencies** and is validated by a **110-assertion host test suite** before it
+  dependencies** and is validated by a **124-assertion host test suite** before it
   ever touches hardware.
 - 🔧 **Open hardware** — KiCad PCBs, 3D-printable plates, and hand-wiring diagrams
   all included.
@@ -66,6 +66,9 @@ Plus bonus arcade games on the same board:
   every few hits until you can't keep up.
 - **⛀ Checkers** — full English draughts (mandatory capture, multi-jumps, kings),
   2-player or vs a simple AI.
+- **🎨 LED FX** — an interactive LED-matrix playground: paint, ripples, animated
+  rainbow, Game of Life and sparkle, with the outer ring setting colour, speed,
+  brightness, decay and background.
 
 ## Repository layout
 
@@ -73,7 +76,7 @@ Plus bonus arcade games on the same board:
 espchess/
 ├── firmware/            PlatformIO project (ESP32-S3, Arduino framework)
 │   ├── include/ src/    portable game core + ESP32 HAL glue
-│   └── test/            110-assert host suite, perft, play-through demo
+│   └── test/            124-assert host suite, perft, play-through demo
 ├── hardware/
 │   ├── pcb/             KiCad: plate board + control board, renders, BOM
 │   ├── enclosure/       3D-printable top + bottom plates (STL + generator)
@@ -135,7 +138,7 @@ cd firmware
 ```
 
 ```
-110 unit/integration tests PASS  (0 fail)  — incl. all 24 chess configs, Tetris, Memory, Whack-a-mole, Checkers
+124 unit/integration tests PASS  (0 fail)  — incl. 24 chess configs, Tetris, Memory, Whack-a-mole, Checkers, LED FX
 20/20 perft positions PASS
 ```
 

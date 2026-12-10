@@ -10,7 +10,7 @@ hardware.
 Run `./run_host_tests.sh` (needs `g++`). Current result:
 
 ```
-110 unit/integration tests PASS  (0 fail)  — incl. all 24 chess configs, Tetris, Memory, Whack-a-mole, Checkers
+124 unit/integration tests PASS  (0 fail)  — incl. 24 chess configs, Tetris, Memory, Whack-a-mole, Checkers, LED FX
 20/20 perft positions PASS       (startpos depth 5 = 4,865,609,
                                   kiwipete depth 4 = 4,085,603)
 ```
@@ -119,6 +119,32 @@ Select with `g`, start with `n`. All use the 8×8 area; **M** restarts.
 
 High scores are kept in RAM for the current power session only — they reset when
 the board loses power.
+
+### LED FX (interactive matrix generator)
+
+A creative/toy mode: the 8×8 reacts to presses and the outer ring is the control
+surface. Five effects, cycled with **M**:
+
+- **Paint** — tap a cell to toggle it in the current colour (a static canvas).
+- **Ripple** — tap sends an expanding coloured ring that fades.
+- **Rainbow** — an animated rainbow wash; taps inject bright rings.
+- **Life** — Conway's Game of Life (toroidal); taps seed cells, White CLK
+  freezes/runs it.
+- **Sparkle** — random twinkles; taps burst colour near the press.
+
+Outer-ring controls:
+
+| Button | Action |
+|---|---|
+| M | next effect |
+| S1–S7 (left) | pick colour from the 7-colour palette (shown on the segments) |
+| E1 | colour mode: fixed / rainbow / random |
+| E2 · E3 | slower · faster |
+| E4 · E5 | dimmer · brighter |
+| E6 | trail/decay amount |
+| E7 | clear the grid |
+| White CLK | freeze / run animation |
+| Black CLK | background: off / dim colour / rainbow wash |
 
 ## LED wiring: discrete vs. WS2812B strip
 

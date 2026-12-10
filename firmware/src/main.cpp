@@ -9,6 +9,7 @@
 #include "memory_game.h"
 #include "whack.h"
 #include "checkers.h"
+#include "fxgrid.h"
 #include "board_map.h"
 
 using namespace game;
@@ -18,6 +19,7 @@ static tetris::Game  tg;        // GT_TETRIS
 static memgame::Game mg;        // GT_MEMORY
 static whack::Game   wg;        // GT_WHACK
 static checkers::Controller cc; // GT_CHECKERS
+static fxgrid::Grid fx;         // GT_FX  (interactive LED matrix)
 static uint32_t lastScan=0, lastRender=0;
 static bool calibrate=false; static int calStep=0;   // LED calibration walk
 
@@ -25,6 +27,7 @@ static inline bool tetrisMode()   { return sess.gameType==GT_TETRIS; }
 static inline bool memoryMode()   { return sess.gameType==GT_MEMORY; }
 static inline bool whackMode()    { return sess.gameType==GT_WHACK; }
 static inline bool checkersMode() { return sess.gameType==GT_CHECKERS; }
+static inline bool fxMode()       { return sess.gameType==GT_FX; }
 static inline bool chessMode()    { return isChess(sess.gameType); }
 // inner 8x8 square (0..63) for a physical press, or -1
 static inline int innerSquare(int r,int c){
@@ -79,6 +82,7 @@ static void handleSerial(){
                       else if(whackMode()){ wg.reset(t,sd); Serial.println("WHACK START"); }
                       else if(checkersMode()){ cc.newGame(sess.opp!=OPP_HUMAN, checkers::BLK, sess.aiLevel, sd);
                           Serial.printf("CHECKERS START (%s)\n", sess.opp==OPP_HUMAN?"2P":"vs AI"); }
+                      else if(fxMode()){ fx.reset(t,sd); Serial.println("LED FX START"); }
                       else { sess.start(t); announce();
                           Serial.printf("GAME START (%s)\n", sess.ctrl.board.toFEN().c_str()); }
                       } break;
@@ -124,6 +128,10 @@ void loop(){
                 else if(ctl==hw::CTRL_BCLK) cc.onClock(checkers::BLK);
                 else cc.onCell(r,c);
             }
+            else if(fxMode()){
+                if(sq>=0) fx.onGrid(sq/8, sq%8, now);    // grid press
+                else      fx.onControl(ctl, seg, now);    // outer-ring modifier
+            }
             else routePress(r,c);
         }
     }
@@ -132,6 +140,7 @@ void loop(){
     else if(memoryMode())   mg.update(now);
     else if(whackMode())    wg.update(now);
     else if(checkersMode()) cc.update();
+    else if(fxMode())       fx.update(now);
     else {
         bool wasOver = sess.ctrl.gameOver();
         sess.ctrl.update(now);                 // clock tick + AI move on its turn
@@ -154,6 +163,7 @@ void loop(){
         else if(memoryMode())   mg.render(leds);
         else if(whackMode())    wg.render(leds);
         else if(checkersMode()) cc.render(leds);
+        else if(fxMode())       fx.render(leds);
         else                    sess.ctrl.render(leds);
     }
 }

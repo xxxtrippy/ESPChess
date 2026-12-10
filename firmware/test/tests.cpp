@@ -10,6 +10,7 @@
 #include "memory_game.h"
 #include "whack.h"
 #include "checkers.h"
+#include "fxgrid.h"
 #include "sim.h"
 #include <cstdio>
 #include <vector>
@@ -226,6 +227,52 @@ static void testCheckers(){
             "controller select+clock applies a move"); }
     SimLeds leds; ck::Controller gr; gr.newGame(false,ck::BLK,4,2); gr.render(leds);
     CHECK(leds.litCount()>0,"checkers renders pieces");
+}
+
+// ================= INTERACTIVE LED FX GRID =================
+static void testFx(){
+    sect("led fx grid");
+    namespace fx=fxgrid;
+    fx::Grid g; g.reset(0, 1);
+    CHECK(g.effect==fx::FX_PAINT && g.colorIdx==0,"fx defaults: paint + first colour");
+    // paint toggles a cell on/off with the current colour
+    g.onGrid(2,3,0); int i=2*8+3;
+    CHECK(g.buf[i].r||g.buf[i].g||g.buf[i].b,"paint lights a cell");
+    g.onGrid(2,3,0);
+    CHECK(!(g.buf[i].r||g.buf[i].g||g.buf[i].b),"paint toggles the cell off");
+    // M cycles effect, wraps
+    fx::Effect e0=g.effect; g.onControl(hw::CTRL_M,0,0);
+    CHECK(g.effect==(fx::Effect)((e0+1)%fx::FX_COUNT),"M cycles the effect");
+    // S picks palette colour
+    g.onControl(hw::CTRL_S,4,0);
+    CHECK(g.colorIdx==3 && g.colorMode==fx::CM_FIXED,"S-segment picks a palette colour");
+    // speed + / - clamp (E3 faster, E2 slower)
+    for(int k=0;k<9;k++) g.onControl(hw::CTRL_E,3,0); CHECK(g.speedIdx==5,"speed clamps fast");
+    for(int k=0;k<9;k++) g.onControl(hw::CTRL_E,2,0); CHECK(g.speedIdx==0,"speed clamps slow");
+    // brightness clamp (E5 up, E4 down)
+    for(int k=0;k<20;k++) g.onControl(hw::CTRL_E,5,0); CHECK(g.brightness==255,"brightness clamps high");
+    for(int k=0;k<20;k++) g.onControl(hw::CTRL_E,4,0); CHECK(g.brightness==16,"brightness clamps low");
+    // Game of Life blinker oscillates with period 2 (toroidal)
+    { fx::Grid L; L.reset(0,1); L.effect=fx::FX_LIFE; L.clearField();
+      L.life[3*8+2]=L.life[3*8+3]=L.life[3*8+4]=true;   // horizontal blinker
+      L.stepLife();
+      bool vert = L.life[2*8+3]&&L.life[3*8+3]&&L.life[4*8+3]
+                 && !L.life[3*8+2] && !L.life[3*8+4];
+      CHECK(vert,"Life blinker turns vertical");
+      L.stepLife();
+      bool horiz = L.life[3*8+2]&&L.life[3*8+3]&&L.life[3*8+4];
+      CHECK(horiz,"Life blinker returns horizontal (period 2)"); }
+    // ripple spawns on tap
+    { fx::Grid R; R.reset(0,1); R.effect=fx::FX_RIPPLE; R.onGrid(4,4,0);
+      int active=0; for(int k=0;k<fx::Grid::NRIP;k++) if(R.rip[k].on) active++;
+      CHECK(active>=1,"ripple effect spawns a ring on tap"); }
+    // clear (E7) wipes the field
+    { fx::Grid C; C.reset(0,1); C.onGrid(1,1,0); C.onControl(hw::CTRL_E,7,0);
+      int lit=0; for(int k=0;k<64;k++) if(C.buf[k].r||C.buf[k].g||C.buf[k].b) lit++;
+      CHECK(lit==0,"E7 clears the grid"); }
+    // render
+    fx::Grid D; D.reset(0,1); D.onGrid(0,0,0); SimLeds leds; D.render(leds);
+    CHECK(leds.shows==1 && leds.litCount()>0,"fx renders to the LEDs");
 }
 
 // ================= WS2812B STRIP (exclude every other LED) =================
@@ -502,6 +549,7 @@ int main(){
     testMemory();
     testWhack();
     testCheckers();
+    testFx();
     testStrip();
     testClock();
     testRules();
