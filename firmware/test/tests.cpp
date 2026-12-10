@@ -7,6 +7,9 @@
 #include "championship.h"
 #include "menu.h"
 #include "tetris.h"
+#include "memory_game.h"
+#include "whack.h"
+#include "checkers.h"
 #include "sim.h"
 #include <cstdio>
 #include <vector>
@@ -141,6 +144,83 @@ static void testTetris(){
     // pause freezes gravity
     Game p; p.reset(0,3); p.input(IN_PAUSE,0); int ppy=p.py; p.update(100000);
     CHECK(p.paused && p.py==ppy,"pause stops the piece falling");
+}
+
+// ================= MEMORY TESTER =================
+static void driveToInput(memgame::Game& g){
+    long t=0; for(int i=0;i<2000 && g.phase!=memgame::PH_INPUT; i++){ t+=120; g.update(t); }
+}
+static void testMemory(){
+    sect("memory tester");
+    using namespace memgame;
+    Game g; g.reset(0, 42);
+    CHECK(g.len==1 && g.level==1 && g.phase==PH_SHOW,"starts at level 1, playback");
+    driveToInput(g);
+    CHECK(g.phase==PH_INPUT,"reaches input phase after playback");
+    int first=g.seq[0];
+    g.onSquare(first, 100000);                 // correct -> level clears, grows
+    CHECK(g.best>=1 && g.len==2,"completing level grows the sequence");
+    // wrong tap ends the run
+    Game h; h.reset(0, 7); driveToInput(h);
+    int wrong=(h.seq[0]+1)%64; h.onSquare(wrong,50000);
+    CHECK(h.over && h.phase==PH_FAIL,"wrong tap ends the run");
+}
+
+// ================= WHACK-A-MOLE =================
+static void testWhack(){
+    sect("whack-a-mole");
+    using namespace whack;
+    Game g; g.reset(0, 11);
+    CHECK(!g.over && g.mole>=0 && g.mole<64,"starts with a mole");
+    long t=10; for(int i=0;i<5;i++){ g.onSquare(g.mole, t); t+=10; }  // hit 5
+    CHECK(g.score==5 && g.level==2,"5 hits scores and levels up (faster)");
+    CHECK(g.window < g.window0,"window shrinks as level rises");
+    // timeout ends the game
+    Game h; h.reset(0, 3); h.update(h.window+1);
+    CHECK(h.over,"missing the mole (timeout) ends the run");
+}
+
+// ================= CHECKERS =================
+static void testCheckers(){
+    sect("checkers");
+    namespace ck = checkers;
+    ck::Board b; b.setStart();
+    std::vector<ck::Move> mv; b.genMoves(ck::RED, mv);
+    CHECK(mv.size()==7,"7 legal opening moves (English draughts)");
+    // mandatory capture
+    { ck::Board c; for(int i=0;i<64;i++) c.sq[i]=ck::EMPTY; c.side=ck::RED;
+      c.sq[5*8+2]=ck::RED_MAN; c.sq[4*8+3]=ck::BLK_MAN;
+      std::vector<ck::Move> m; c.genMoves(ck::RED,m);
+      bool allCaps=!m.empty(); for(auto&x:m) if(x.cap.empty()) allCaps=false;
+      CHECK(allCaps,"when a capture exists, only captures are legal"); }
+    // multi-jump captures two
+    { ck::Board c; for(int i=0;i<64;i++) c.sq[i]=ck::EMPTY; c.side=ck::RED;
+      c.sq[5*8+2]=ck::RED_MAN; c.sq[4*8+3]=ck::BLK_MAN; c.sq[2*8+3]=ck::BLK_MAN;
+      std::vector<ck::Move> m; c.genMoves(ck::RED,m);
+      int mx=0; for(auto&x:m) mx=std::max(mx,(int)x.cap.size());
+      CHECK(mx>=2,"double jump captures two in one move"); }
+    // kinging
+    { ck::Board c; for(int i=0;i<64;i++) c.sq[i]=ck::EMPTY; c.side=ck::RED;
+      c.sq[1*8+0]=ck::RED_MAN;
+      std::vector<ck::Move> m; c.genMoves(ck::RED,m); bool found=false; ck::Move km;
+      for(auto&x:m) if(x.from==1*8+0 && x.to==0*8+1){found=true;km=x;}
+      CHECK(found && km.king,"man reaching last row is flagged to king");
+      if(found){ c.apply(km); CHECK(c.sq[0*8+1]==ck::RED_KING,"apply crowns the man"); } }
+    // win detection: black to move with no pieces -> red wins
+    { ck::Board c; for(int i=0;i<64;i++) c.sq[i]=ck::EMPTY; c.sq[5*8+2]=ck::RED_MAN; c.side=ck::BLK;
+      CHECK(c.result()==ck::RED_WIN,"side with no move loses"); }
+    // AI self-play terminates legally
+    { ck::Board c; c.setStart(); uint32_t rng=5; int ply=0; ck::Result r=ck::ONGOING;
+      while(ply<400){ r=c.result(); if(r!=ck::ONGOING) break; ck::Move m;
+        if(!ck::pickMove(c,4,rng,m)) break; c.apply(m); ply++; }
+      CHECK(ply<400,"checkers AI self-play terminates"); }
+    // controller: a 2-player opening move applies
+    { ck::Controller g; g.newGame(false,ck::BLK,4,1);
+      g.onCell(6,1); g.onCell(5,2); g.onClock(ck::RED);
+      CHECK(g.board.sq[4*8+1]==ck::RED_MAN && g.board.sq[5*8+0]==ck::EMPTY && g.board.side==ck::BLK,
+            "controller select+clock applies a move"); }
+    SimLeds leds; ck::Controller gr; gr.newGame(false,ck::BLK,4,2); gr.render(leds);
+    CHECK(leds.litCount()>0,"checkers renders pieces");
 }
 
 // ================= WS2812B STRIP (exclude every other LED) =================
@@ -414,6 +494,9 @@ int main(){
     testPerft();
     testMapping();
     testTetris();
+    testMemory();
+    testWhack();
+    testCheckers();
     testStrip();
     testClock();
     testRules();

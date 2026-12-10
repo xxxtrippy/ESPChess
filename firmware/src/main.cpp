@@ -6,15 +6,30 @@
 #include "hal_hw.h"
 #include "menu.h"
 #include "tetris.h"
+#include "memory_game.h"
+#include "whack.h"
+#include "checkers.h"
 #include "board_map.h"
 
 using namespace game;
 
 static Session sess;
-static tetris::Game tg;                               // Tetris game (GT_TETRIS)
+static tetris::Game  tg;        // GT_TETRIS
+static memgame::Game mg;        // GT_MEMORY
+static whack::Game   wg;        // GT_WHACK
+static checkers::Controller cc; // GT_CHECKERS
 static uint32_t lastScan=0, lastRender=0;
 static bool calibrate=false; static int calStep=0;   // LED calibration walk
-static inline bool tetrisMode(){ return sess.gameType==GT_TETRIS; }
+
+static inline bool tetrisMode()   { return sess.gameType==GT_TETRIS; }
+static inline bool memoryMode()   { return sess.gameType==GT_MEMORY; }
+static inline bool whackMode()    { return sess.gameType==GT_WHACK; }
+static inline bool checkersMode() { return sess.gameType==GT_CHECKERS; }
+static inline bool chessMode()    { return isChess(sess.gameType); }
+// inner 8x8 square (0..63) for a physical press, or -1
+static inline int innerSquare(int r,int c){
+    return (r>=1&&r<=8&&c>=1&&c<=8) ? (r-1)*8+(c-1) : -1;
+}
 
 // Map an outer-ring button to a Tetris control.
 //   E1=Left  E2=Rotate  E3=Right  E5=Soft  E6=Hard
@@ -57,11 +72,16 @@ static void handleSerial(){
             case 'l': sess.menuLevelUp();  announce(); break;
             case 'c': sess.humanColor^=1;
                       Serial.printf("human plays %s\n", sess.humanColor==chess::WHITE?"white":"black"); break;
-            case 'n': if(tetrisMode()){ tg.reset(millis(), millis()^0xA17E51u);
-                          Serial.println("TETRIS START"); }
-                      else { sess.start(millis()); announce();
+            case 'n': {
+                      long t=millis(); uint32_t sd=(uint32_t)t^0xA17E51u;
+                      if(tetrisMode()){ tg.reset(t,sd); Serial.println("TETRIS START"); }
+                      else if(memoryMode()){ mg.reset(t,sd); Serial.println("MEMORY START"); }
+                      else if(whackMode()){ wg.reset(t,sd); Serial.println("WHACK START"); }
+                      else if(checkersMode()){ cc.newGame(sess.opp!=OPP_HUMAN, checkers::BLK, sess.aiLevel, sd);
+                          Serial.printf("CHECKERS START (%s)\n", sess.opp==OPP_HUMAN?"2P":"vs AI"); }
+                      else { sess.start(t); announce();
                           Serial.printf("GAME START (%s)\n", sess.ctrl.board.toFEN().c_str()); }
-                      break;
+                      } break;
             case 'p': Serial.println(sess.ctrl.board.toFEN().c_str()); break;
             case 'x': calibrate=!calibrate;      // LED calibration: walk the strip
                       Serial.printf("calibration %s (strip has %d LEDs)\n",
@@ -91,16 +111,28 @@ void loop(){
     if(now-lastScan >= SCAN_INTERVAL_MS){
         lastScan=now;
         halhw::scan();
-        int r,c;
+        int r,c; int seg;
         while(halhw::getMatrix().nextPress(r,c)){
-            if(tetrisMode()) tg.input(tetrisControl(r,c), now);
-            else             routePress(r,c);
+            hw::Control ctl=hw::controlAt(r,c,seg);
+            int sq=innerSquare(r,c);
+            if(tetrisMode())        tg.input(tetrisControl(r,c), now);
+            else if(memoryMode()){  if(ctl==hw::CTRL_M) mg.onRestart(now); else if(sq>=0) mg.onSquare(sq,now); }
+            else if(whackMode()){   if(ctl==hw::CTRL_M) wg.onRestart(now); else if(sq>=0) wg.onSquare(sq,now); }
+            else if(checkersMode()){
+                if(ctl==hw::CTRL_M) cc.newGame(sess.opp!=OPP_HUMAN,checkers::BLK,sess.aiLevel,(uint32_t)now);
+                else if(ctl==hw::CTRL_WCLK) cc.onClock(checkers::RED);
+                else if(ctl==hw::CTRL_BCLK) cc.onClock(checkers::BLK);
+                else cc.onCell(r,c);
+            }
+            else routePress(r,c);
         }
     }
 
-    if(tetrisMode()){
-        tg.update(now);
-    } else {
+    if(tetrisMode())        tg.update(now);
+    else if(memoryMode())   mg.update(now);
+    else if(whackMode())    wg.update(now);
+    else if(checkersMode()) cc.update();
+    else {
         bool wasOver = sess.ctrl.gameOver();
         sess.ctrl.update(now);                 // clock tick + AI move on its turn
         if(!wasOver && sess.ctrl.gameOver()){
@@ -116,13 +148,12 @@ void loop(){
 
     if(now-lastRender >= RENDER_INTERVAL_MS){
         lastRender=now;
-        if(calibrate){                       // light one physical LED at a time
-            auto& leds=halhw::getLeds();
-            leds.clear(); leds.set(calStep,{0,255,0}); leds.show();
-        } else if(tetrisMode()){
-            tg.render(halhw::getLeds());
-        } else {
-            sess.ctrl.render(halhw::getLeds());
-        }
+        auto& leds=halhw::getLeds();
+        if(calibrate){ leds.clear(); leds.set(calStep,{0,255,0}); leds.show(); }
+        else if(tetrisMode())   tg.render(leds);
+        else if(memoryMode())   mg.render(leds);
+        else if(whackMode())    wg.render(leds);
+        else if(checkersMode()) cc.render(leds);
+        else                    sess.ctrl.render(leds);
     }
 }

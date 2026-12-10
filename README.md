@@ -36,7 +36,7 @@ variants, clocks, selectable-strength AI and a championship ladder.
   move highlights, check indicator, and an evaluation / clock bar on the edge
   segments.
 - 🧪 **Portable, test-first core** — the chess/game logic has **zero Arduino
-  dependencies** and is validated by a **90-assertion host test suite** before it
+  dependencies** and is validated by a **107-assertion host test suite** before it
   ever touches hardware.
 - 🔧 **Open hardware** — KiCad PCBs, 3D-printable plates, and hand-wiring diagrams
   all included.
@@ -56,8 +56,16 @@ variants, clocks, selectable-strength AI and a championship ladder.
 
 Each is playable as **2 Players**, **Vs AI** (level 1–10), or **Championship**.
 
-Plus a bonus **🧱 Tetris** mode on the 8×8 area — small-board piece set (the two
-trominoes + the 2×2 square), played with the outer control buttons.
+Plus bonus arcade games on the same board:
+
+- **🧱 Tetris** — 8×8 area, small-board piece set (the two trominoes + the 2×2
+  square), outer buttons for controls.
+- **🧠 Memory** — Simon-style; a growing sequence of squares, repeat it back;
+  level = sequence length, runs until you miss.
+- **🔨 Whack-a-mole** — tap the lit square before it times out; the window shrinks
+  every few hits until you can't keep up.
+- **⛀ Checkers** — full English draughts (mandatory capture, multi-jumps, kings),
+  2-player or vs a simple AI.
 
 ## Repository layout
 
@@ -65,7 +73,7 @@ trominoes + the 2×2 square), played with the outer control buttons.
 espchess/
 ├── firmware/            PlatformIO project (ESP32-S3, Arduino framework)
 │   ├── include/ src/    portable game core + ESP32 HAL glue
-│   └── test/            90-assert host suite, perft, play-through demo
+│   └── test/            107-assert host suite, perft, play-through demo
 ├── hardware/
 │   ├── pcb/             KiCad: plate board + control board, renders, BOM
 │   ├── enclosure/       3D-printable top + bottom plates (STL + generator)
@@ -127,7 +135,7 @@ cd firmware
 ```
 
 ```
-90 unit/integration tests PASS   (0 fail)  — incl. all 24 game configs + Tetris
+107 unit/integration tests PASS  (0 fail)  — incl. all 24 chess configs, Tetris, Memory, Whack-a-mole, Checkers
 20/20 perft positions PASS
 ```
 

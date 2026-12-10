@@ -12,9 +12,11 @@ namespace game {
 
 enum GameType {
     GT_STANDARD=0, GT_RAPID, GT_BLITZ, GT_BULLET,
-    GT_PUZZLE, GT_FOG, GT_HORDE, GT_KOTH, GT_TETRIS, GT_COUNT
+    GT_PUZZLE, GT_FOG, GT_HORDE, GT_KOTH,
+    GT_TETRIS, GT_MEMORY, GT_WHACK, GT_CHECKERS, GT_COUNT
 };
 inline bool isTetris(GameType g){ return g==GT_TETRIS; }
+inline bool isChess(GameType g){ return g<=GT_KOTH; }   // the 8 chess game types
 enum OppMode { OPP_HUMAN=0, OPP_AI, OPP_CHAMPIONSHIP, OPP_COUNT };
 
 inline const char* gameTypeName(GameType g){
@@ -28,6 +30,9 @@ inline const char* gameTypeName(GameType g){
         case GT_HORDE:    return "Horde";
         case GT_KOTH:     return "King of the Hill";
         case GT_TETRIS:   return "Tetris";
+        case GT_MEMORY:   return "Memory";
+        case GT_WHACK:    return "Whack-a-mole";
+        case GT_CHECKERS: return "Checkers";
         default:          return "?";
     }
 }
