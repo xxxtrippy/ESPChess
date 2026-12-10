@@ -14,7 +14,8 @@ constexpr int MAXLEN = 64;
 class Game {
 public:
     uint8_t seq[MAXLEN]; int len;
-    int level, best;
+    int level=0;
+    int hiscore=0;          // best level reached; persists across restarts
     Phase phase;
     int showIdx; bool showOn; long showT;
     int inputPos;

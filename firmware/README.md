@@ -10,7 +10,7 @@ hardware.
 Run `./run_host_tests.sh` (needs `g++`). Current result:
 
 ```
-107 unit/integration tests PASS  (0 fail)  — incl. all 24 chess configs, Tetris, Memory, Whack-a-mole, Checkers
+110 unit/integration tests PASS  (0 fail)  — incl. all 24 chess configs, Tetris, Memory, Whack-a-mole, Checkers
 20/20 perft positions PASS       (startpos depth 5 = 4,865,609,
                                   kiwipete depth 4 = 4,085,603)
 ```
@@ -105,13 +105,20 @@ their function.
 Select with `g`, start with `n`. All use the 8×8 area; **M** restarts.
 
 - **Memory** — watch the cyan sequence play back, then tap the squares in order.
-  Each level adds one. One wrong tap ends the run; level shows on the S-bar.
+  Each level adds one. One wrong tap ends the run. Current level shows on the
+  left S-segments; the **session high score** shows as a gold bar on the top
+  E-segments.
 - **Whack-a-mole** — hit the amber square before it times out. Every 5 hits the
-  window shrinks (faster). A timeout ends the run.
+  window shrinks (faster). A timeout ends the run. Level on the S-segments,
+  **session high score** (gold bar) on the E-segments.
 - **Checkers** — English draughts on the dark squares. Select a piece, tap its
   destination (legal moves glow; captures brighter), confirm with your clock —
   same select-then-clock flow as chess. Mandatory capture, multi-jumps and kings
-  are enforced. `o` picks 2-player vs. a simple AI (AI plays the top side).
+  are enforced. `o` picks 2-player vs. AI; **`l` sets the AI level 1–10** (same
+  graduated depth/blunder scale as the chess AI). AI plays the top side.
+
+High scores are kept in RAM for the current power session only — they reset when
+the board loses power.
 
 ## LED wiring: discrete vs. WS2812B strip
 

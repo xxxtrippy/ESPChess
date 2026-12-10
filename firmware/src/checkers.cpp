@@ -124,8 +124,12 @@ static uint32_t xr(uint32_t& s){ s^=s<<13; s^=s>>17; s^=s<<5; return s; }
 bool pickMove(const Board& b,int level,uint32_t& rng,Move& out){
     vector<Move> mv; b.genMoves(b.side, mv);
     if(mv.empty()) return false;
-    int depth = level<=1?1 : level<=3?3 : level<=5?5 : 7;
-    if(level<=1 || (int)(xr(rng)%100) < (level<=2?40:0)){ out=mv[xr(rng)%mv.size()]; return true; }
+    // graduated strength: deeper search + fewer blunders as level rises (1..10)
+    static const int D[11] ={0, 1,1,2,2,3,3,4,4,5,6};
+    static const int BL[11]={0,100,60,40,25,15,8,4,0,0,0};
+    int lvl=level; if(lvl<1)lvl=1; if(lvl>10)lvl=10;
+    int depth=D[lvl], blunder=BL[lvl];
+    if((int)(xr(rng)%100) < blunder){ out=mv[xr(rng)%mv.size()]; return true; }
     int best=-32000; vector<Move> bestM;
     for(auto& m: mv){ Board c=b; c.apply(m);
         int s=-negamax(c,depth-1,-32000,32000);

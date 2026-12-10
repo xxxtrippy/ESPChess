@@ -13,6 +13,7 @@ public:
     int mole;            // current mole square 0..63
     long moleStart, window;
     int score, level, hits;
+    int hiscore=0;          // best score; persists across restarts
     bool over;
     int flash; long flashT; int flashSq;   // hit feedback
     uint32_t rng;

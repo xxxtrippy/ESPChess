@@ -159,7 +159,9 @@ static void testMemory(){
     CHECK(g.phase==PH_INPUT,"reaches input phase after playback");
     int first=g.seq[0];
     g.onSquare(first, 100000);                 // correct -> level clears, grows
-    CHECK(g.best>=1 && g.len==2,"completing level grows the sequence");
+    CHECK(g.hiscore>=1 && g.len==2,"completing level grows the sequence");
+    int hs=g.hiscore; g.onRestart(120000);
+    CHECK(g.hiscore==hs && g.len==1,"restart keeps the session high score");
     // wrong tap ends the run
     Game h; h.reset(0, 7); driveToInput(h);
     int wrong=(h.seq[0]+1)%64; h.onSquare(wrong,50000);
@@ -175,6 +177,9 @@ static void testWhack(){
     long t=10; for(int i=0;i<5;i++){ g.onSquare(g.mole, t); t+=10; }  // hit 5
     CHECK(g.score==5 && g.level==2,"5 hits scores and levels up (faster)");
     CHECK(g.window < g.window0,"window shrinks as level rises");
+    CHECK(g.hiscore==5,"high score tracks best score");
+    g.onRestart(t);
+    CHECK(g.hiscore==5 && g.score==0,"restart keeps session high score, resets score");
     // timeout ends the game
     Game h; h.reset(0, 3); h.update(h.window+1);
     CHECK(h.over,"missing the mole (timeout) ends the run");
