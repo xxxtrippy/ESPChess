@@ -10,7 +10,7 @@ hardware.
 Run `./run_host_tests.sh` (needs `g++`). Current result:
 
 ```
-77 unit/integration tests PASS   (0 fail)  — incl. all 24 game configs
+90 unit/integration tests PASS   (0 fail)  — incl. all 24 game configs + Tetris
 20/20 perft positions PASS       (startpos depth 5 = 4,865,609,
                                   kiwipete depth 4 = 4,085,603)
 ```
@@ -79,6 +79,26 @@ pio device monitor      # 115200 baud
 
 Serial menu while running: `g` game type · `o` opponent · `l` AI level ·
 `c` human colour · `n` start · `p` print FEN.
+
+## Tetris mode
+
+A bonus game on the 8×8 chess area (select game type **Tetris**, press `n`). The
+board is small, so the piece set is the two **trominoes** (I3 = 3-in-a-line,
+L3 = corner) and the **O** (2×2 square) — nothing bigger. Fill a full row of 8 to
+clear it; speed ramps with level; stacking to the top ends the game.
+
+Controls use the outer ring of buttons:
+
+| Button | Action |
+|---|---|
+| E1 / E3 (top row) | move left / right |
+| E2 · Black CLK | rotate |
+| E5 · White CLK | soft drop |
+| E6 | hard drop |
+| M | pause (restart when game over) |
+
+The level shows as a bar on the left S-segments; the lit outer buttons hint at
+their function.
 
 ## LED wiring: discrete vs. WS2812B strip
 

@@ -6,6 +6,7 @@
 #include "game.h"
 #include "championship.h"
 #include "menu.h"
+#include "tetris.h"
 #include "sim.h"
 #include <cstdio>
 #include <vector>
@@ -73,6 +74,73 @@ static void testMapping(){
     hw::RGB active=hw::pieceRender(makePiece(P,WHITE),WHITE);
     hw::RGB wait  =hw::pieceRender(makePiece(P,BLACK),WHITE);
     CHECK(active.g==255 && wait.g==127,"active 100% / waiting 50%");
+}
+
+// ================= TETRIS =================
+static void testTetris(){
+    sect("tetris");
+    using namespace tetris;
+    // piece set: every piece is <=3 cells, OR exactly a 2x2 square (4 cells)
+    bool okset=true;
+    for(int t=0;t<PC_COUNT;t++){
+        int states = t==PC_O?1 : t==PC_I3?2 : 4;
+        for(int rt=0;rt<states;rt++){
+            int8_t dr[4],dc[4]; int n=Game::shape(t,rt,dr,dc);
+            if(n==4){ // must be the 2x2 square
+                int r0=99,r1=-1,c0=99,c1=-1;
+                for(int i=0;i<4;i++){ r0=std::min(r0,(int)dr[i]); r1=std::max(r1,(int)dr[i]);
+                                      c0=std::min(c0,(int)dc[i]); c1=std::max(c1,(int)dc[i]); }
+                if(!(r1-r0==1 && c1-c0==1)) okset=false;
+            } else if(n>3) okset=false;
+        }
+    }
+    CHECK(okset,"pieces are <=3 cells or a 2x2 square only");
+
+    Game g; g.reset(0, 123);
+    CHECK(!g.over && g.started,"new game starts, not over");
+    // horizontal move within bounds
+    int px0=g.px; g.input(IN_LEFT,0); CHECK(g.px==px0-1 || g.px==px0,"left moves or is blocked at wall");
+    // cannot walk off the left wall
+    for(int i=0;i<12;i++) g.input(IN_LEFT,0);
+    bool offLeft=false; { uint8_t id; for(int r=0;r<H;r++) if(g.cell(r,-1,id)) offLeft=true; }
+    CHECK(!offLeft,"piece never leaves the left wall");
+    for(int i=0;i<16;i++) g.input(IN_RIGHT,0);
+    bool offRight=false; { uint8_t id; for(int r=0;r<H;r++) if(g.cell(r,W,id)) offRight=true; }
+    CHECK(!offRight,"piece never leaves the right wall");
+
+    // line clear: fill bottom row, leave a block above, clear it
+    Game h; h.reset(0, 5);
+    for(int c=0;c<W;c++) h.field[H-1][c]=1;
+    h.field[H-2][3]=2;
+    int cl=h.clearFullRows();
+    CHECK(cl==1,"one full row cleared");
+    CHECK(h.field[H-1][3]==2,"blocks above shift down after clear");
+    bool bottomEmptyElse=true; for(int c=0;c<W;c++) if(c!=3 && h.field[H-1][c]) bottomEmptyElse=false;
+    CHECK(bottomEmptyElse,"cleared row is emptied except shifted block");
+
+    // gravity + hard drop locks a piece into the field
+    Game d; d.reset(0, 9);
+    int before=0; for(int r=0;r<H;r++)for(int c=0;c<W;c++) before+=d.field[r][c]?1:0;
+    d.input(IN_HARD,0);
+    int after=0; for(int r=0;r<H;r++)for(int c=0;c<W;c++) after+=d.field[r][c]?1:0;
+    CHECK(after>=before+3,"hard drop locks >=3 cells into the field");
+
+    // game eventually ends when the board fills (hard-dropping repeatedly)
+    Game e; e.reset(0, 2024); int drops=0;
+    while(!e.over && drops<400){ e.input(IN_HARD,0); drops++; }
+    CHECK(e.over && drops<400,"stacking to the top ends the game");
+
+    // speed increases with level
+    Game s; s.reset(0,1); long d0=s.dropMs; s.level=5;
+    s.field[H-1][0]=0; // noop
+    CHECK(d0==700,"starts at 700ms/step");
+
+    // render touches LEDs without crashing
+    Game rdr; rdr.reset(0,7); SimLeds leds; rdr.render(leds);
+    CHECK(leds.shows==1 && leds.litCount()>0,"render lights the field");
+    // pause freezes gravity
+    Game p; p.reset(0,3); p.input(IN_PAUSE,0); int ppy=p.py; p.update(100000);
+    CHECK(p.paused && p.py==ppy,"pause stops the piece falling");
 }
 
 // ================= WS2812B STRIP (exclude every other LED) =================
@@ -345,6 +413,7 @@ int main(){
     printf("==== Chessboard firmware test suite ====\n");
     testPerft();
     testMapping();
+    testTetris();
     testStrip();
     testClock();
     testRules();

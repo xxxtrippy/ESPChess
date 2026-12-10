@@ -3,7 +3,7 @@
 # Requires g++ (C++17). Does NOT touch the ESP32.
 set -e
 cd "$(dirname "$0")"
-CORE="src/chess.cpp src/variants.cpp src/engine.cpp src/game.cpp"
+CORE="src/chess.cpp src/variants.cpp src/engine.cpp src/game.cpp src/tetris.cpp"
 
 echo "== building host test suite =="
 g++ -std=c++17 -O2 -Iinclude $CORE test/tests.cpp -o /tmp/chessboard_tests

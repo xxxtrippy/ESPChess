@@ -5,13 +5,32 @@
 #include "config.h"
 #include "hal_hw.h"
 #include "menu.h"
+#include "tetris.h"
 #include "board_map.h"
 
 using namespace game;
 
 static Session sess;
+static tetris::Game tg;                               // Tetris game (GT_TETRIS)
 static uint32_t lastScan=0, lastRender=0;
 static bool calibrate=false; static int calStep=0;   // LED calibration walk
+static inline bool tetrisMode(){ return sess.gameType==GT_TETRIS; }
+
+// Map an outer-ring button to a Tetris control.
+//   E1=Left  E2=Rotate  E3=Right  E5=Soft  E6=Hard
+//   White CLK=Soft  Black CLK=Rotate   M=Pause (Restart when over)
+static tetris::Input tetrisControl(int r,int c){
+    using namespace tetris;
+    int seg; hw::Control ctl=hw::controlAt(r,c,seg);
+    if(ctl==hw::CTRL_WCLK) return IN_SOFT;
+    if(ctl==hw::CTRL_BCLK) return IN_ROTATE;
+    if(ctl==hw::CTRL_M)    return tg.over? IN_RESTART : IN_PAUSE;
+    if(ctl==hw::CTRL_E){
+        switch(seg){ case 1:return IN_LEFT; case 2:return IN_ROTATE; case 3:return IN_RIGHT;
+                     case 5:return IN_SOFT; case 6:return IN_HARD; case 7:return IN_RESTART; }
+    }
+    return IN_NONE;   // inner board presses do nothing in Tetris
+}
 
 static void announce(){
     Serial.printf("Selected: %s | %s | %s\n",
@@ -38,8 +57,11 @@ static void handleSerial(){
             case 'l': sess.menuLevelUp();  announce(); break;
             case 'c': sess.humanColor^=1;
                       Serial.printf("human plays %s\n", sess.humanColor==chess::WHITE?"white":"black"); break;
-            case 'n': sess.start(millis()); announce();
-                      Serial.printf("GAME START (%s)\n", sess.ctrl.board.toFEN().c_str()); break;
+            case 'n': if(tetrisMode()){ tg.reset(millis(), millis()^0xA17E51u);
+                          Serial.println("TETRIS START"); }
+                      else { sess.start(millis()); announce();
+                          Serial.printf("GAME START (%s)\n", sess.ctrl.board.toFEN().c_str()); }
+                      break;
             case 'p': Serial.println(sess.ctrl.board.toFEN().c_str()); break;
             case 'x': calibrate=!calibrate;      // LED calibration: walk the strip
                       Serial.printf("calibration %s (strip has %d LEDs)\n",
@@ -70,19 +92,25 @@ void loop(){
         lastScan=now;
         halhw::scan();
         int r,c;
-        while(halhw::getMatrix().nextPress(r,c)) routePress(r,c);
+        while(halhw::getMatrix().nextPress(r,c)){
+            if(tetrisMode()) tg.input(tetrisControl(r,c), now);
+            else             routePress(r,c);
+        }
     }
 
-    bool wasOver = sess.ctrl.gameOver();
-    sess.ctrl.update(now);                 // clock tick + AI move on its turn
-
-    if(!wasOver && sess.ctrl.gameOver()){
-        Serial.printf("Game over: result=%d\n", sess.ctrl.result);
-        if(sess.opp==OPP_CHAMPIONSHIP){
-            bool more = sess.onGameEnd(now);
-            if(more) Serial.printf("Championship: next match at level %d\n", sess.champ.level);
-            else if(sess.champ.finished) Serial.println("Championship: LADDER COMPLETE!");
-            else Serial.println("Championship: run restarted (press n for a new ladder)");
+    if(tetrisMode()){
+        tg.update(now);
+    } else {
+        bool wasOver = sess.ctrl.gameOver();
+        sess.ctrl.update(now);                 // clock tick + AI move on its turn
+        if(!wasOver && sess.ctrl.gameOver()){
+            Serial.printf("Game over: result=%d\n", sess.ctrl.result);
+            if(sess.opp==OPP_CHAMPIONSHIP){
+                bool more = sess.onGameEnd(now);
+                if(more) Serial.printf("Championship: next match at level %d\n", sess.champ.level);
+                else if(sess.champ.finished) Serial.println("Championship: LADDER COMPLETE!");
+                else Serial.println("Championship: run restarted (press n for a new ladder)");
+            }
         }
     }
 
@@ -91,6 +119,8 @@ void loop(){
         if(calibrate){                       // light one physical LED at a time
             auto& leds=halhw::getLeds();
             leds.clear(); leds.set(calStep,{0,255,0}); leds.show();
+        } else if(tetrisMode()){
+            tg.render(halhw::getLeds());
         } else {
             sess.ctrl.render(halhw::getLeds());
         }
